@@ -1,12 +1,11 @@
 /// Compute the lexicographically next bit permutation with `K` set to 1
 ///
 /// NOTE: adapted from <https://graphics.stanford.edu/~seander/bithacks.html#NextBitPermutation>
-#[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 const fn bit_twiddle_permute(v: usize) -> usize {
-    let t: isize = (v | (v - 1)) as isize; // t gets v's least significant 0 bits set to 1
+    let t: isize = (v | (v - 1)).cast_signed(); // t gets v's least significant 0 bits set to 1
     // Next set to 1 the most significant bit to change,
     // set to 0 the least significant ones, and add the necessary 1 bits.
-    ((t + 1) | (((!t & -!t) - 1) >> (v.trailing_zeros() + 1))) as usize
+    ((t + 1) | (((!t & -!t) - 1) >> (v.trailing_zeros() + 1))).cast_unsigned()
 }
 
 /// Iterator over all `N` bit sequences with exactly `K` bits set to 1

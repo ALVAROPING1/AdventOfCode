@@ -96,12 +96,11 @@ fn part1(map: &mut String2D, steps: &str, mut pos: Vec2D) -> usize {
 #[must_use]
 fn part2(map: &mut String2D, steps: &str, mut pos: Vec2D) -> usize {
     fn check_vertical(map: &String2D, pos: Vec2D, offset: isize) -> bool {
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         match map.char(&pos.as_tuple()) {
             '.' => true,
             '#' => false,
             c => {
-                let y = (pos.1 as isize + offset) as usize;
+                let y = pos.1.wrapping_add_signed(offset);
                 let pos1 = Vec2D(pos.0, y);
                 let pos2 = (pos.0 as isize + if c == '[' { 1 } else { -1 }) as usize;
                 let pos2 = Vec2D(pos2, y);
@@ -116,12 +115,11 @@ fn part2(map: &mut String2D, steps: &str, mut pos: Vec2D) -> usize {
             map.replace(&pos.as_tuple(), c as u8);
             map.replace(&prev_pos.as_tuple(), b'.');
         };
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         match map.char(&pos.as_tuple()) {
             '.' => {}
             c => {
-                let y = (pos.1 as isize + offset) as usize;
-                let x = (pos.0 as isize + if c == '[' { 1 } else { -1 }) as usize;
+                let y = pos.1.wrapping_add_signed(offset);
+                let x = pos.0.wrapping_add_signed(if c == '[' { 1 } else { -1 });
                 let pos1 = Vec2D(pos.0, y);
                 let pos2 = Vec2D(x, y);
                 let pos3 = Vec2D(x, pos.1);

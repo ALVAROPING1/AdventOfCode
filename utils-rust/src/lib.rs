@@ -53,10 +53,9 @@ impl Vec2D {
 impl Add<(isize, isize)> for Vec2D {
     type Output = Self;
     fn add(self, rhs: (isize, isize)) -> Self::Output {
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         Self(
-            ((self.0 as isize) + rhs.0) as usize,
-            ((self.1 as isize) + rhs.1) as usize,
+            self.0.wrapping_add_signed(rhs.0),
+            self.1.wrapping_add_signed(rhs.1),
         )
     }
 }
@@ -70,10 +69,9 @@ impl AddAssign<(isize, isize)> for Vec2D {
 impl Sub<(isize, isize)> for Vec2D {
     type Output = Self;
     fn sub(self, rhs: (isize, isize)) -> Self::Output {
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         Self(
-            ((self.0 as isize) - rhs.0) as usize,
-            ((self.1 as isize) - rhs.1) as usize,
+            self.0.wrapping_add_signed(-rhs.0),
+            self.1.wrapping_add_signed(-rhs.1),
         )
     }
 }
@@ -81,10 +79,9 @@ impl Sub<(isize, isize)> for Vec2D {
 impl Sub<Self> for Vec2D {
     type Output = (isize, isize);
     fn sub(self, rhs: Self) -> Self::Output {
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap)]
         (
-            (self.0 as isize) - (rhs.0 as isize),
-            (self.1 as isize) - (rhs.1 as isize),
+            self.0.cast_signed() - rhs.0.cast_signed(),
+            self.1.cast_signed() - rhs.1.cast_signed(),
         )
     }
 }
