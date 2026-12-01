@@ -57,15 +57,12 @@ where
     g.connections[node]
         .iter()
         .map(|&o| {
-            paths[o].map_or_else(
-                || {
-                    let mut res = solve(g, paths, merge, start, o);
-                    merge(&mut res, o);
-                    paths[o] = Some(res);
-                    res
-                },
-                |x| x,
-            )
+            paths[o].unwrap_or_else(|| {
+                let mut res = solve(g, paths, merge, start, o);
+                merge(&mut res, o);
+                paths[o] = Some(res);
+                res
+            })
         })
         .fold([0; N], |mut acc, x| {
             for (acc, x) in std::iter::zip(&mut acc, x) {
