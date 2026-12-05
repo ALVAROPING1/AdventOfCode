@@ -4,7 +4,7 @@ use std::error::Error;
 use crate::prelude::*;
 
 pub fn run(input: &str) -> Result<Solution, Box<dyn Error>> {
-    let buttons = parse_buttons(input);
+    let buttons: Vec<_> = input.split(' ').map(Button::new).collect();
     Ok(Solution::default()
         .part1(part1(&buttons))
         .part2(part2(&buttons)))
@@ -12,49 +12,48 @@ pub fn run(input: &str) -> Result<Solution, Box<dyn Error>> {
 
 #[derive(Clone, Copy, Debug)]
 enum Button {
-    Append(u8),
-    Multiply(u8),
-    Divide(u8),
-    Replace(u8, u8),
+    Append(usize),
+    Multiply(usize),
+    Divide(usize),
+    Replace(usize, usize),
     Octal,
-    Backspace,
 }
 
 impl Button {
     fn new(button: &str) -> Self {
         let button = &button.as_bytes()[1..button.len() - 1];
+        let digit = |x| (x - b'0') as usize;
         match button[0] {
-            b'*' => Self::Multiply(button[1] - b'0'),
-            b'/' => Self::Divide(button[1] - b'0'),
+            b'*' => Self::Multiply(digit(button[1])),
+            b'/' => Self::Divide(digit(button[1])),
             b'o' => Self::Octal,
-            b'b' => Self::Backspace,
-            num if button.len() > 1 => Self::Replace(num, button[3]),
-            num => Self::Append(num - b'0'),
+            b'b' => Self::Divide(10),
+            num if button.len() > 1 => Self::Replace(digit(num), digit(button[3])),
+            num => Self::Append(digit(num)),
         }
     }
 
-    fn apply(self, state: usize) -> usize {
-        match self {
-            Self::Append(x) => state * 10 + x as usize,
-            Self::Multiply(x) => state * x as usize,
-            Self::Divide(x) => state / x as usize,
-            Self::Replace(a, b) => state
-                .to_string()
-                .chars()
-                .map(|x| if x == a as char { b as char } else { x })
-                .collect::<String>()
-                .parse()
-                .expect("There shouldn't be parse errors"),
-            Self::Octal => format!("{state:o}")
-                .parse()
-                .expect("There shouldn't be parse errors"),
-            Self::Backspace => state / 10,
+    fn apply(&self, state: usize) -> usize {
+        fn change_base(mut x: usize, base: usize, replace: impl Fn(usize) -> usize) -> usize {
+            let (mut acc, mut mult) = (0, 1);
+            loop {
+                acc += replace(x % base) * mult;
+                mult *= 10;
+                x /= base;
+                if x == 0 {
+                    break acc;
+                }
+            }
+        }
+
+        match *self {
+            Self::Append(x) => state * 10 + x,
+            Self::Multiply(x) => state * x,
+            Self::Divide(x) => state / x,
+            Self::Replace(a, b) => change_base(state, 10, |d| if d == a { b } else { d }),
+            Self::Octal => change_base(state, 8, |d| d),
         }
     }
-}
-
-fn parse_buttons(input: &str) -> Vec<Button> {
-    input.split(' ').map(Button::new).collect()
 }
 
 #[must_use]
