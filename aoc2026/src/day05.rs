@@ -1,4 +1,3 @@
-use std::collections::{HashSet, VecDeque};
 use std::error::Error;
 
 use crate::prelude::*;
@@ -58,10 +57,18 @@ impl Button {
 
 #[must_use]
 fn solve(buttons: &[Button], depth: usize) -> usize {
-    let mut seen = HashSet::new();
-    let mut queue = VecDeque::from([(0, 0)]);
+    let (mut seen, mut total) = (vec![false; 10000], 0);
+    let mut mark = |state| match &mut seen[state] {
+        true => false,
+        seen => {
+            *seen = true;
+            total += state;
+            true
+        }
+    };
+    let mut queue = std::collections::VecDeque::from([(0, 0)]);
     while let Some((state, presses)) = queue.pop_front() {
-        if seen.insert(state) && presses < depth {
+        if mark(state) && presses < depth {
             for button in buttons {
                 let next = button.apply(state);
                 if next < 10000 {
@@ -70,7 +77,7 @@ fn solve(buttons: &[Button], depth: usize) -> usize {
             }
         }
     }
-    seen.iter().sum()
+    total
 }
 
 #[must_use]
