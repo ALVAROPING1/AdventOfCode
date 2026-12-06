@@ -9,26 +9,27 @@ pub fn value_list<T: FromStr>(vals: &str) -> impl Iterator<Item = T> + '_
 where
     <T as FromStr>::Err: Debug,
 {
-    vals.split_whitespace().map(|x| {
-        x.parse().expect(concat!(
-            "Should only try to parse values of type `",
-            stringify!(T),
-            "`"
-        ))
-    })
+    parse_values(vals.split_whitespace())
 }
 
 pub fn value_list_comma<T: FromStr>(vals: &str) -> impl Iterator<Item = T> + '_
 where
     <T as FromStr>::Err: Debug,
 {
-    vals.split(',').map(|x| {
-        x.parse().expect(concat!(
-            "Should only try to parse values of type `",
-            stringify!(T),
-            "`"
-        ))
-    })
+    parse_values(vals.split(','))
+}
+
+fn parse_values<'a, T>(vals: impl Iterator<Item = &'a str> + 'a) -> impl Iterator<Item = T> + 'a
+where
+    T: FromStr,
+    <T as FromStr>::Err: Debug,
+{
+    static MSG: &str = concat!(
+        "Should only try to parse values of type `",
+        stringify!(T),
+        "`"
+    );
+    vals.map(|x| x.parse().expect(MSG))
 }
 
 macro_rules! impl_str2d {
@@ -50,12 +51,12 @@ macro_rules! impl_str2d {
         }
 
         #[must_use]
-        $($i)? fn char_idx(&self, index: usize) -> char {
+        const fn char_idx(&self, index: usize) -> char {
             self.buffer.as_bytes()[index] as char
         }
 
         #[must_use]
-        pub $($i)? fn char(&self, pos: &(usize, usize)) -> char {
+        pub const fn char(&self, pos: &(usize, usize)) -> char {
             self.char_idx(self.index(pos))
         }
 
