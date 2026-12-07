@@ -1,13 +1,10 @@
-use std::collections::HashMap;
 use std::error::Error;
 
 use crate::prelude::*;
 
 pub fn run(input: &str) -> Result<Solution, Box<dyn Error>> {
-    let positions = parse_input(input);
-    Ok(Solution::default()
-        .part1(part1(positions.clone()))
-        .part2(part2(positions)))
+    let (part1, part2) = solve(parse_input(input));
+    Ok(Solution::default().part1(part1).part2(part2))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -45,41 +42,58 @@ impl<'a> Position<'a> {
     }
 }
 
-#[must_use]
-fn parse_input(input: &str) -> HashMap<&str, Position<'_>> {
+fn parse_input(input: &str) -> impl Iterator<Item = (&str, Position<'_>)> {
     fn parse(line: &str) -> (&str, Position<'_>) {
         let (p, desc) = line
             .split_once(" is ")
             .expect("There should be a point description");
         (p, Position::new(desc))
     }
-    input.lines().map(parse).collect()
+    input.lines().map(parse)
 }
 
-#[must_use]
-fn solve(positions: &mut HashMap<&str, Position>, target: &str) -> Option<(i32, i32)> {
-    let pos = positions.get(target).copied()?;
-    Some(match pos {
-        Position::Absolute(pos) => pos,
-        Position::Midpoint(p, q) => {
-            let p = solve(positions, p)?;
-            let q = solve(positions, q)?;
-            (p.0.midpoint(q.0), p.1.midpoint(q.1))
+fn solve<'a>(positions: impl Iterator<Item = (&'a str, Position<'a>)> + 'a) -> (String, String) {
+    use z3::ast::Real;
+    // This is a complex system of equations (calculating coordinates might require combining
+    // multiple different coordinate definitions in arbitrary ways), so give the equations
+    // to a system of equations solver. Some of the coordinates might not be integers, so we need to
+    // use real variables
+
+    let solver = z3::Solver::new();
+    let var = |name, i| Real::new_const(format!("{name}_{i}"));
+    let real = |x: i32| Real::from_rational(x.into(), 1);
+    for (p, def) in positions {
+        match def {
+            Position::Absolute((x, y)) => {
+                solver.assert(var(p, 0).eq(real(x)));
+                solver.assert(var(p, 1).eq(real(y)));
+            }
+            Position::Relative { to, offset } => {
+                solver.assert(var(p, 0).eq(var(to, 0) + real(offset.0)));
+                solver.assert(var(p, 1).eq(var(to, 1) + real(offset.1)));
+            }
+            Position::Midpoint(a, b) => {
+                solver.assert(var(p, 0).eq((var(a, 0) + var(b, 0)) / real(2)));
+                solver.assert(var(p, 1).eq((var(a, 1) + var(b, 1)) / real(2)));
+            }
         }
-        Position::Relative { to, offset } => {
-            let to = solve(positions, to)?;
-            (to.0 + offset.0, to.1 + offset.1)
-        }
-    })
-}
+    }
 
-#[must_use]
-fn part1(mut positions: HashMap<&str, Position>) -> String {
-    let (x, y) = solve(&mut positions, "SHOVEL").expect("SHOVEL should have a position");
-    format!("{x},{y}")
-}
-
-#[must_use]
-fn part2(mut positions: HashMap<&str, Position>) -> usize {
-    todo!()
+    assert_eq!(solver.check(), z3::SatResult::Sat);
+    let model = solver
+        .get_model()
+        .expect("We already checked that there is a solution");
+    let eval = |var: &Real| {
+        model
+            .eval(var, false)
+            .expect("The variable evaluation shouldn't fail")
+            .as_rational()
+            .expect("There should be a result")
+            .0
+    };
+    let get_pos = |x, y| format!("{},{}", eval(&x), eval(&y));
+    (
+        get_pos(var("SHOVEL", 0), var("SHOVEL", 1)),
+        get_pos(var("X", 0), var("X", 1)),
+    )
 }
