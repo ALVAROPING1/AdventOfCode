@@ -25,23 +25,30 @@ fn solve(seed: &str, start: usize, size: usize) -> String {
     (start..start + size).map(|i| get_char(seed, i)).collect()
 }
 
-#[must_use]
-const fn offset(seed: &str, n: usize) -> usize {
-    seed.len() + n * (n - 1) / 2
-}
-
+// Finds the character that should be in the given position of the final string
 #[must_use]
 fn get_char(seed: &str, pos: usize) -> char {
     if pos < seed.len() {
+        // Base case: the position is within the seed, so just index and get the character
         seed.as_bytes()[pos] as char
     } else {
-        let (n, i) = (1..)
-            .find_map(|n| {
-                let j = offset(seed, n);
-                (j <= pos && pos < j + n).then_some((n, pos - j))
-            })
-            .expect("There should be a value that satisfies the condition");
-        get_char(seed, n - 2 + n - i)
+        // Recursive case: the position is outside of the seed, so calculate the position from which
+        // this index was copied and get its character.
+        //
+        // On the step n+1, n+1 characters get added to the string, read from the indices
+        // [n, n + n+1) = [n, 2n+1). Since the string is reversed, we start reading from the end of
+        // the range and thus the character written at offset i within this step is read from index
+        // 2n+1 - 1 - i = 2n-i. Thus, we need to know the step n and offset i at which the character
+        // is written
+        //
+        // After n steps, 1 + 2 + ... + n = triangle(n) = n(n+1) / 2 characters have been
+        // added. Thus, characters added during the step n+1 get written to
+        // len(seed) + triangle(n) + offset, so we need to find the max n such that
+        // len(seed) + triangle(n) <= pos. We can do that by setting them equal and solving for n,
+        // rounding down and using the positive root
+        let n = ((1 + 4 * 2 * (pos - seed.len())).isqrt() - 1) / 2;
+        let offset = pos - (seed.len() + n * (n + 1) / 2);
+        get_char(seed, 2 * n - offset)
     }
 }
 
