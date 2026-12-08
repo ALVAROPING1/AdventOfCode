@@ -27,14 +27,10 @@ fn solve(seed: &str, start: usize, size: usize) -> String {
 
 // Finds the character that should be in the given position of the final string
 #[must_use]
-fn get_char(seed: &str, pos: usize) -> char {
-    if pos < seed.len() {
-        // Base case: the position is within the seed, so just index and get the character
-        seed.as_bytes()[pos] as char
-    } else {
-        // Recursive case: the position is outside of the seed, so calculate the position from which
-        // this index was copied and get its character.
-        //
+const fn get_char(seed: &str, mut pos: usize) -> char {
+    // Repeatedly calculate the index from which the current position was copied until we reach an
+    // index within the seed
+    while pos >= seed.len() {
         // On the step n+1, n+1 characters get added to the string, read from the indices
         // [n, n + n+1) = [n, 2n+1). Since the string is reversed, we start reading from the end of
         // the range and thus the character written at offset i within this step is read from index
@@ -47,9 +43,11 @@ fn get_char(seed: &str, pos: usize) -> char {
         // len(seed) + triangle(n) <= pos. We can do that by setting them equal and solving for n,
         // rounding down and using the positive root
         let n = ((1 + 4 * 2 * (pos - seed.len())).isqrt() - 1) / 2;
-        let offset = pos - (seed.len() + n * (n + 1) / 2);
-        get_char(seed, 2 * n - offset)
+        let triangle = n * (n + 1) / 2;
+        let offset = pos - (seed.len() + triangle);
+        pos = 2 * n - offset;
     }
+    seed.as_bytes()[pos] as char
 }
 
 #[must_use]
